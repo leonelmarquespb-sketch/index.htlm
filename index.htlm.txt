@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio Reef 3D — Recifes Artificiais com Impressão 3D em Concreto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* PALETA OFICIAL DA LOGO */
+            --coral-blue: #0B1F3A;
+            --coral-blue-light: #163057;
+            --wave-teal: #1A936F;
+            --wave-teal-light: #2EC4B6;
+            --ocean-accent: #118AB2;
+            --white: #ffffff;
+            --sand: #F7F5F0;
+            --glass: rgba(11, 31, 58, 0.65);
+            --glass-border: rgba(26, 147, 111, 0.25);
+            --text-muted: rgba(255,255,255,0.7);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--white);
+            background: var(--coral-blue);
+            overflow-x: hidden;
+        }
+
+        /* ===== FUNDO OCEANO COM CORAIS ===== */
+        .ocean-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -3;
+            background: url('fundo-oceano.jpg') center center / cover no-repeat;
+        }
+        .ocean-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -2;
+            background: linear-gradient(
+                180deg,
+                rgba(5, 15, 30, 0.85) 0%,
+                rgba(11, 31, 58, 0.80) 30%,
+                rgba(5, 20, 40, 0.90) 70%,
+                rgba(5, 15, 30, 0.95) 100%
+            );
+        }
+        .ocean-vignette {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            box-shadow: inset 0 0 200px rgba(0,0,0,0.6);
+        }
+
+        /* Bolhas animadas */
+        .bubble {
+            position: fixed;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), rgba(255,255,255,0.05));
+            border: 1px solid rgba(255,255,255,0.1);
+            pointer-events: none;
+            z-index: 0;
+            animation: bubble-rise linear infinite;
+        }
+        @keyframes bubble-rise {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            15% { opacity: 0.6; }
+            85% { opacity: 0.3; }
+            100% { transform: translateY(-20vh) scale(1); opacity: 0; }
+        }
+
+        /* Raios de luz do sol */
+        .sun-ray {
+            position: fixed;
+            top: -10%;
+            width: 3px;
+            height: 130%;
+            background: linear-gradient(180deg, rgba(46,196,182,0.15), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            animation: ray-sway 10s ease-in-out infinite;
+            transform-origin: top center;
+        }
+        @keyframes ray-sway {
+            0%, 100% { transform: rotate(-8deg) translateX(0); opacity: 0.2; }
+            50% { transform: rotate(8deg) translateX(30px); opacity: 0.5; }
+        }
+
+        /* ===== NAVEGAÇÃO ===== */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1000;
+            padding: 16px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(5, 15, 30, 0.6);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            transition: all 0.3s ease;
+        }
+        nav.scrolled {
+            padding: 12px 48px;
+            background: rgba(5, 15, 30, 0.95);
+        }
+        .logo-nav {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+        .logo-nav img {
+            height: 42px;
+            width: auto;
+            filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+        }
+        .logo-text {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--white);
+            letter-spacing: -0.5px;
+        }
+        .logo-text span {
+            color: var(--wave-teal-light);
+        }
+        .nav-links {
+            display: flex;
+            gap: 36px;
+            list-style: none;
+        }
+        .nav-links a {
+            color: rgba(255,255,255,0.75);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .nav-links a:hover { color: var(--wave-teal-light); }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px; left: 0;
+            width: 0; height: 2px;
+            background: var(--wave-teal);
+            transition: width 0.3s;
+            border-radius: 2px;
+        }
+        .nav-links a:hover::after { width: 100%; }
+        .cta-nav {
+            background: linear-gradient(135deg, var(--wave-teal), var(--wave-teal-light));
+            color: var(--white);
+            padding: 11px 28px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(26, 147, 111, 0.3);
+        }
+        .cta-nav:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(26, 147, 111, 0.5);
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 140px 24px 100px;
+            position: relative;
+        }
+        .hero-content { max-width: 900px; position: relative; z-index: 1; }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(26, 147, 111, 0.15);
+            border: 1px solid rgba(46, 196, 182, 0.3);
+            padding: 10px 24px;
+            border-radius: 100px;
+            font-size: 13px;
+            color: var(--wave-teal-light);
+            margin-bottom: 36px;
+            backdrop-filter: blur(10px);
+            font-weight: 500;
+        }
+        .hero h1 {
+            font-size: clamp(42px, 6vw, 76px);
+            font-weight: 800;
+            line-height: 1.08;
+            margin-bottom: 28px;
+            letter-spacing: -1.5px;
+        }
+        .hero h1 .highlight {
+            background: linear-gradient(135deg, var(--wave-teal-light), var(--ocean-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero p {
+            font-size: clamp(17px, 2vw, 21px);
+            color: var(--text-muted);
+            line-height: 1.7;
+            max-width: 680px;
+            margin: 0 auto 44px;
+            font-weight: 400;
+        }
+        .hero-buttons {
+            display: flex;
+            gap: 18px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--wave-teal), var(--wave-teal-light));
+            color: var(--white);
+            padding: 18px 40px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(26, 147, 111, 0.35);
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(26, 147, 111, 0.5);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            color: var(--white);
+            padding: 18px 40px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: 1px solid rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.15);
+            border-color: rgba(46, 196, 182, 0.4);
+            transform: translateY(-3px);
+        }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2.5s infinite;
+            color: rgba(255,255,255,0.4);
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+            40% { transform: translateX(-50%) translateY(-12px); }
+            60% { transform: translateX(-50%) translateY(-6px); }
+        }
+
+        /* ===== SEÇÕES ===== */
+        section { padding: 110px 40px; position: relative; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .section-header {
+            text-align: center;
+            margin-bottom: 70px;
+        }
+        .section-label {
+            display: inline-block;
+            color: var(--wave-teal-light);
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 14px;
+        }
+        .section-header h2 {
+            font-size: clamp(30px, 4vw, 46px);
+            font-weight: 800;
+            margin-bottom: 18px;
+            letter-spacing: -1px;
+        }
+        .section-header p {
+            font-size: 18px;
+            color: var(--text-muted);
+            max-width: 620px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        /* ===== PROBLEMA ===== */
+        .problem-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 24px;
+        }
+        .problem-card {
+            background: rgba(11, 31, 58, 0.5);
+            border: 1px solid rgba(26, 147, 111, 0.15);
+            border-radius: 20px;
+            padding: 36px 28px;
+            backdrop-filter: blur(12px);
+            transition: all 0.4s;
+        }
+        .problem-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(46, 196, 182, 0.35);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            background: rgba(11, 31, 58, 0.7);
+        }
+        .problem-icon {
+            width: 56px; height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 22px;
+            background: rgba(26, 147, 111, 0.12);
+            border: 1px solid rgba(46, 196, 182, 0.2);
+        }
+        .problem-card h3 {
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .problem-card p {
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        /* ===== TECNOLOGIA 3DCP ===== */
+        .tech-section { background: rgba(0,0,0,0.25); }
+        .tech-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+        .tech-image-box {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid rgba(46, 196, 182, 0.2);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+        }
+        .tech-image-box img {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: transform 0.6s;
+        }
+        .tech-image-box:hover img {
+            transform: scale(1.03);
+        }
+        .tech-image-overlay {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            padding: 30px;
+            background: linear-gradient(transparent, rgba(5,15,30,0.95));
+        }
+        .tech-image-overlay span {
+            background: var(--wave-teal);
+            color: var(--white);
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .tech-features { display: flex; flex-direction: column; gap: 28px; }
+        .tech-feature {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        .tech-feature-icon {
+            width: 52px; height: 52px;
+            min-width: 52px;
+            background: rgba(26, 147, 111, 0.12);
+            border: 1px solid rgba(46, 196, 182, 0.2);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .tech-feature h4 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .tech-feature p {
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        /* ===== IMPACTO ===== */
+        .impact-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 28px;
+        }
+        .impact-card {
+            background: rgba(11, 31, 58, 0.5);
+            border: 1px solid rgba(26, 147, 111, 0.15);
+            border-radius: 24px;
+            padding: 44px 32px;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            transition: all 0.4s;
+        }
+        .impact-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(46, 196, 182, 0.3);
+            box-shadow: 0 25px 55px rgba(0,0,0,0.3);
+        }
+        .impact-card .impact-icon {
+            width: 72px; height: 72px;
+            margin: 0 auto 28px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+        }
+        .impact-card.env .impact-icon { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.2); }
+        .impact-card.social .impact-icon { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.2); }
+        .impact-card.econ .impact-icon { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.2); }
+        .impact-card h3 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        .impact-card ul {
+            list-style: none;
+            text-align: left;
+        }
+        .impact-card ul li {
+            font-size: 15px;
+            color: var(--text-muted);
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            line-height: 1.5;
+        }
+        .impact-card ul li:last-child { border-bottom: none; }
+        .impact-card ul li::before {
+            content: '✓';
+            color: var(--wave-teal-light);
+            font-weight: 800;
+            min-width: 18px;
+        }
+
+        /* ===== ODS ===== */
+        .ods-section { background: rgba(0,0,0,0.2); }
+        .ods-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 28px;
+        }
+        .ods-card {
+            background: rgba(11, 31, 58, 0.5);
+            border: 1px solid rgba(26, 147, 111, 0.15);
+            border-radius: 24px;
+            padding: 44px 36px;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        .ods-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--wave-teal), var(--wave-teal-light));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .ods-card:hover::before { opacity: 1; }
+        .ods-card:hover {
+            transform: scale(1.03);
+            border-color: rgba(46, 196, 182, 0.3);
+        }
+        .ods-number {
+            font-size: 56px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--wave-teal), var(--wave-teal-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+            margin-bottom: 16px;
+        }
+        .ods-card h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .ods-card p {
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        /* ===== EQUIPE ===== */
+        .team-image-box {
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid rgba(46, 196, 182, 0.2);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+            margin-bottom: 50px;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .team-image-box img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 28px;
+        }
+        .team-card {
+            background: rgba(11, 31, 58, 0.5);
+            border: 1px solid rgba(26, 147, 111, 0.15);
+            border-radius: 20px;
+            padding: 36px 28px;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            transition: all 0.4s;
+        }
+        .team-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(46, 196, 182, 0.3);
+        }
+        .team-avatar {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--coral-blue-light), var(--ocean-accent));
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            border: 3px solid rgba(46, 196, 182, 0.3);
+            overflow: hidden;
+        }
+        .team-card h3 {
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .team-role {
+            font-size: 14px;
+            color: var(--wave-teal-light);
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .team-card p {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+
+        /* ===== CONTATO ===== */
+        .contact-section { background: rgba(0,0,0,0.25); }
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: start;
+        }
+        .contact-info h3 {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 18px;
+            letter-spacing: -0.5px;
+        }
+        .contact-info > p {
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+        .contact-item-icon {
+            width: 50px; height: 50px;
+            background: rgba(26, 147, 111, 0.12);
+            border: 1px solid rgba(46, 196, 182, 0.2);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+        .contact-item div strong {
+            display: block;
+            font-size: 15px;
+            margin-bottom: 3px;
+            font-weight: 600;
+        }
+        .contact-item div span, .contact-item div a {
+            font-size: 15px;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .contact-item div a:hover { color: var(--wave-teal-light); }
+
+        .contact-form {
+            background: rgba(11, 31, 58, 0.5);
+            border: 1px solid rgba(26, 147, 111, 0.15);
+            border-radius: 24px;
+            padding: 44px;
+            backdrop-filter: blur(12px);
+        }
+        .form-group { margin-bottom: 22px; }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: rgba(255,255,255,0.85);
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 15px 18px;
+            background: rgba(0,0,0,0.25);
+            border: 1px solid rgba(46, 196, 182, 0.15);
+            border-radius: 12px;
+            color: var(--white);
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--wave-teal);
+            box-shadow: 0 0 0 4px rgba(26, 147, 111, 0.15);
+        }
+        .form-group textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+        .form-group select option {
+            background: var(--coral-blue);
+            color: var(--white);
+        }
+        .form-submit {
+            width: 100%;
+            background: linear-gradient(135deg, var(--wave-teal), var(--wave-teal-light));
+            color: var(--white);
+            padding: 18px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            box-shadow: 0 6px 20px rgba(26, 147, 111, 0.3);
+        }
+        .form-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(26, 147, 111, 0.5);
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            padding: 60px 40px 30px;
+            border-top: 1px solid rgba(26, 147, 111, 0.15);
+            text-align: center;
+        }
+        .footer-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .footer-logo img {
+            height: 50px;
+            width: auto;
+        }
+        .footer-logo span {
+            font-size: 22px;
+            font-weight: 800;
+        }
+        footer > p:first-of-type {
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+        .footer-social {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin: 28px 0;
+        }
+        .footer-social a {
+            width: 48px; height: 48px;
+            background: rgba(26, 147, 111, 0.1);
+            border: 1px solid rgba(46, 196, 182, 0.2);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            text-decoration: none;
+            font-size: 20px;
+            transition: all 0.3s;
+        }
+        .footer-social a:hover {
+            background: var(--wave-teal);
+            border-color: var(--wave-teal);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(26, 147, 111, 0.3);
+        }
+        footer .copyright {
+            font-size: 14px;
+            color: rgba(255,255,255,0.35);
+            margin-top: 20px;
+        }
+
+        /* ===== RESPONSIVO ===== */
+        @media (max-width: 900px) {
+            .tech-grid, .contact-grid { grid-template-columns: 1fr; }
+            .impact-grid, .ods-grid, .team-grid { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+            section { padding: 70px 20px; }
+            nav { padding: 12px 20px; }
+            .hero { padding: 120px 20px 80px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fundo Oceano -->
+    <div class="ocean-bg"></div>
+    <div class="ocean-overlay"></div>
+    <div class="ocean-vignette"></div>
+    <div id="bubbles-container"></div>
+    <div id="rays-container"></div>
+
+    <!-- Navegação -->
+    <nav id="navbar">
+        <a href="#" class="logo-nav">
+            <img src="logo.png" alt="Bio Reef 3D Logo">
+            <span class="logo-text">BIO REEF <span>3D</span></span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#problema">O Problema</a></li>
+            <li><a href="#tecnologia">Tecnologia</a></li>
+            <li><a href="#impacto">Impacto</a></li>
+            <li><a href="#ods">ODS</a></li>
+            <li><a href="#equipe">Equipe</a></li>
+            <li><a href="#contato">Contato</a></li>
+        </ul>
+        <a href="#contato" class="cta-nav">Fale Conosco</a>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span>🌊</span> Primeira startup brasileira de recifes artificiais em 3DCP
+            </div>
+            <h1>Regenerando os Oceanos com <span class="highlight">Impressão 3D</span></h1>
+            <p>Recifes artificiais de compensação ambiental através da impressão 3D em concreto — regenerando ecossistemas marinhos e impulsionando a economia azul do Brasil.</p>
+            <div class="hero-buttons">
+                <a href="#tecnologia" class="btn-primary">
+                    Conheça a Tecnologia
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+                <a href="#contato" class="btn-secondary">
+                    Quero Investir
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+                </a>
+            </div>
+        </div>
+        <div class="scroll-hint">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </div>
+    </section>
+
+    <!-- Problema -->
+    <section id="problema">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">O Problema</span>
+                <h2>Os Recifes Naturais Estão Desaparecendo</h2>
+                <p>Ações humanas, mudanças climáticas e poluição intensa estão destruindo ecossistemas marinhos vitais.</p>
+            </div>
+            <div class="problem-grid">
+                <div class="problem-card">
+                    <div class="problem-icon">🌊</div>
+                    <h3>Perda de Biodiversidade</h3>
+                    <p>Espécies marinhas perdem habitat vital, comprometendo toda a cadeia ecológica dos oceanos.</p>
+                </div>
+                <div class="problem-card">
+                    <div class="problem-icon">🐟</div>
+                    <h3>Estoques Pesqueiros</h3>
+                    <p>A redução dos recifes impacta diretamente a disponibilidade de pescado e a segurança alimentar.</p>
+                </div>
+                <div class="problem-card">
+                    <div class="problem-icon">💸</div>
+                    <h3>Impacto Econômico</h3>
+                    <p>Comunidades costeiras sofrem com a queda no turismo e na pesca artesanal.</p>
+                </div>
+                <div class="problem-card">
+                    <div class="problem-icon">⚖️</div>
+                    <h3>Desequilíbrio Ecológico</h3>
+                    <p>A degradação desestabiliza ecossistemas inteiros com efeitos em cascata globais.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tecnologia 3DCP -->
+    <section id="tecnologia" class="tech-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Nossa Tecnologia</span>
+                <h2>Impressão 3D em Concreto (3DCP)</h2>
+                <p>A base da nossa inovação — criando estruturas impossíveis com métodos convencionais.</p>
+            </div>
+            <div class="tech-grid">
+                <div class="tech-image-box">
+                    <img src="recifes-3dcp.png" alt="Impressão 3DCP de recifes artificiais">
+                    <div class="tech-image-overlay">
+                        <span>Impressão 3DCP em Ação</span>
+                    </div>
+                </div>
+                <div class="tech-features">
+                    <div class="tech-feature">
+                        <div class="tech-feature-icon">📐</div>
+                        <div>
+                            <h4>Alta Precisão Geométrica</h4>
+                            <p>Estruturas complexas com fidelidade milimétrica, otimizando cada centímetro para colonização marinha.</p>
+                        </div>
+                    </div>
+                    <div class="tech-feature">
+                        <div class="tech-feature-icon">♻️</div>
+                        <div>
+                            <h4>Menor Desperdício</h4>
+                            <p>Produção precisa reduz o descarte de material em até 60% vs. moldagens tradicionais.</p>
+                        </div>
+                    </div>
+                    <div class="tech-feature">
+                        <div class="tech-feature-icon">⚡</div>
+                        <div>
+                            <h4>Produção Rápida</h4>
+                            <p>Tempo de fabricação significativamente menor para resposta ágil à compensação ambiental.</p>
+                        </div>
+                    </div>
+                    <div class="tech-feature">
+                        <div class="tech-feature-icon">🏭</div>
+                        <div>
+                            <h4>Escalabilidade Industrial</h4>
+                            <p>Expansão da produção para todo o litoral brasileiro e além.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Impacto -->
+    <section id="impacto">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Impacto Gerado</span>
+                <h2>Valor em Três Dimensões</h2>
+                <p>Ciclo virtuoso de regeneração e desenvolvimento sustentável.</p>
+            </div>
+            <div class="impact-grid">
+                <div class="impact-card env">
+                    <div class="impact-icon">🌿</div>
+                    <h3>Ambiental</h3>
+                    <ul>
+                        <li>Recuperação de ecossistemas marinhos degradados</li>
+                        <li>Aumento da biodiversidade local e regional</li>
+                        <li>Proteção costeira contra erosão</li>
+                        <li>Fixação de corais e fauna marinha</li>
+                    </ul>
+                </div>
+                <div class="impact-card social">
+                    <div class="impact-icon">👥</div>
+                    <h3>Social</h3>
+                    <ul>
+                        <li>Renda para comunidades pesqueiras artesanais</li>
+                        <li>Turismo sustentável e mergulho ecológico</li>
+                        <li>Educação ambiental nas comunidades</li>
+                        <li>Fortalecimento da identidade local</li>
+                    </ul>
+                </div>
+                <div class="impact-card econ">
+                    <div class="impact-icon">💼</div>
+                    <h3>Econômico</h3>
+                    <ul>
+                        <li>Fortalecimento da economia azul</li>
+                        <li>Redução de perdas na pesca artesanal</li>
+                        <li>Novas oportunidades no setor marinho</li>
+                        <li>Compensação ambiental mensurável</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ODS -->
+    <section id="ods" class="ods-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Agenda 2030</span>
+                <h2>Contribuição para os ODS da ONU</h2>
+                <p>Alinhados com a Agenda 2030 para um futuro sustentável.</p>
+            </div>
+            <div class="ods-grid">
+                <div class="ods-card">
+                    <div class="ods-number">14</div>
+                    <h3>Vida na Água</h3>
+                    <p>Conservação e uso sustentável dos oceanos, mares e recursos marinhos.</p>
+                </div>
+                <div class="ods-card">
+                    <div class="ods-number">9</div>
+                    <h3>Indústria e Inovação</h3>
+                    <p>Infraestruturas resilientes, industrialização inclusiva e inovação tecnológica.</p>
+                </div>
+                <div class="ods-card">
+                    <div class="ods-number">13</div>
+                    <h3>Ação Climática</h3>
+                    <p>Medidas urgentes para combater mudanças climáticas e seus impactos marinhos.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Equipe -->
+    <section id="equipe">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Quem Somos</span>
+                <h2>Nossa Equipe</h2>
+                <p>Empreendedorismo, engenharia e ciência marinha transformando o litoral brasileiro.</p>
+            </div>
+            <div class="team-image-box">
+                <img src="equipe.png" alt="Equipe Bio Reef 3D">
+            </div>
+            <div class="team-grid">
+                <div class="team-card">
+                    <div class="team-avatar">👤</div>
+                    <h3>Leonel Marques</h3>
+                    <div class="team-role">Fundador e CEO</div>
+                    <p>Técnico de Edificações e Graduando em Engenharia Civil. Visionário por trás da Bio Reef 3D.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar">👤</div>
+                    <h3>Prof. Dr. Marcos Allysandro</h3>
+                    <div class="team-role">Coordenador do Projeto</div>
+                    <p>Especialista em Impressão 3D em concreto. Responsável pela inovação tecnológica.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar">👤</div>
+                    <h3>Profª. Dra. Camila Medeiros</h3>
+                    <div class="team-role">Pesquisadora Doutoranda</div>
+                    <p>Especialista em Ciclo de Vida dos materiais dos recifes artificiais.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contato -->
+    <section id="contato" class="contact-section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Contato</span>
+                <h2>Vamos Transformar o Oceano Juntos</h2>
+                <p>Parcerias, investimentos ou projetos piloto — estamos prontos.</p>
+            </div>
+            <div class="contact-grid">
+                <div class="contact-info">
+                    <h3>Fale com a Bio Reef 3D</h3>
+                    <p>Seja para firmar uma parceria institucional, investir na economia azul ou propor um projeto piloto de recuperação marinha.</p>
+                    <div class="contact-item">
+                        <div class="contact-item-icon">📧</div>
+                        <div>
+                            <strong>Email</strong>
+                            <a href="mailto:leonelmarquespb@gmail.com">leonelmarquespb@gmail.com</a>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-item-icon">📸</div>
+                        <div>
+                            <strong>Instagram</strong>
+                            <a href="https://instagram.com/bioreef3d" target="_blank">@bioreef3d</a>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-item-icon">📍</div>
+                        <div>
+                            <strong>Localização</strong>
+                            <span>Paraíba — Brasil</span>
+                        </div>
+                    </div>
+                </div>
+                <form class="contact-form" onsubmit="event.preventDefault(); alert('Mensagem enviada! A equipe Bio Reef 3D entrará em contato em breve.');">
+                    <div class="form-group">
+                        <label for="nome">Nome completo</label>
+                        <input type="text" id="nome" placeholder="Seu nome" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" placeholder="seu@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="assunto">Assunto</label>
+                        <select id="assunto" required>
+                            <option value="">Selecione um assunto</option>
+                            <option value="parceria">Parceria Institucional</option>
+                            <option value="investimento">Investimento / Fomento</option>
+                            <option value="projeto">Projeto Piloto</option>
+                            <option value="imprensa">Imprensa e Mídia</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="mensagem">Mensagem</label>
+                        <textarea id="mensagem" placeholder="Conte-nos sobre seu interesse..." required></textarea>
+                    </div>
+                    <button type="submit" class="form-submit">Enviar Mensagem</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-logo">
+            <img src="logo.png" alt="Bio Reef 3D">
+            <span>BIO REEF <span style="color:var(--wave-teal-light)">3D</span></span>
+        </div>
+        <p>Pioneiros em recifes artificiais por impressão 3D em concreto no Brasil</p>
+        <div class="footer-social">
+            <a href="mailto:leonelmarquespb@gmail.com" title="Email">📧</a>
+            <a href="https://instagram.com/bioreef3d" target="_blank" title="Instagram">📸</a>
+            <a href="#" title="LinkedIn">💼</a>
+        </div>
+        <p class="copyright">© 2026 Bio Reef 3D. Todos os direitos reservados. Paraíba, Brasil.</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Bolhas animadas
+        function createBubble() {
+            const b = document.createElement('div');
+            b.className = 'bubble';
+            const size = Math.random() * 6 + 3;
+            b.style.width = `${size}px`;
+            b.style.height = `${size}px`;
+            b.style.left = `${Math.random() * 100}%`;
+            b.style.animationDuration = `${Math.random() * 12 + 10}s`;
+            b.style.animationDelay = `${Math.random() * 5}s`;
+            document.getElementById('bubbles-container').appendChild(b);
+            setTimeout(() => b.remove(), 25000);
+        }
+        setInterval(createBubble, 600);
+
+        // Raios de luz
+        const raysContainer = document.getElementById('rays-container');
+        for (let i = 0; i < 5; i++) {
+            const ray = document.createElement('div');
+            ray.className = 'sun-ray';
+            ray.style.left = `${10 + i * 18}%`;
+            ray.style.animationDelay = `${i * 2}s`;
+            ray.style.animationDuration = `${8 + i * 2}s`;
+            raysContainer.appendChild(ray);
+        }
+
+        // Navbar scroll
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 50);
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+    </script>
+</body>
+</html>
